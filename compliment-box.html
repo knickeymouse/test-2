@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compliment Box</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0d0d0d;
+    font-family: 'Lato', sans-serif;
+    overflow: hidden;
+  }
+
+  .bg-blobs {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.18;
+    animation: drift 8s ease-in-out infinite alternate;
+  }
+
+  .blob-1 { width: 400px; height: 400px; background: #ff6b6b; top: -100px; left: -100px; animation-delay: 0s; }
+  .blob-2 { width: 350px; height: 350px; background: #ffd93d; bottom: -80px; right: -80px; animation-delay: -3s; }
+  .blob-3 { width: 300px; height: 300px; background: #6bcbff; top: 50%; left: 50%; transform: translate(-50%,-50%); animation-delay: -5s; }
+
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to { transform: translate(30px, 20px) scale(1.1); }
+  }
+
+  .box {
+    position: relative;
+    z-index: 1;
+    width: 340px;
+    min-height: 240px;
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 24px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 40px 36px;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s ease, border-color 0.3s ease, background 0.3s ease;
+    box-shadow: 0 0 0 0 rgba(255,217,61,0);
+  }
+
+  .box:hover {
+    border-color: rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.08);
+    transform: translateY(-3px);
+  }
+
+  .box:active {
+    transform: scale(0.97);
+  }
+
+  .box.pop {
+    animation: pop 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  @keyframes pop {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.06); }
+    60%  { transform: scale(0.97); }
+    100% { transform: scale(1); }
+  }
+
+  .icon {
+    font-size: 2.6rem;
+    transition: transform 0.3s ease;
+    display: block;
+  }
+
+  .box:hover .icon {
+    transform: rotate(10deg) scale(1.1);
+  }
+
+  .compliment {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.25rem;
+    color: rgba(255,255,255,0.9);
+    text-align: center;
+    line-height: 1.6;
+    min-height: 2.4em;
+    transition: opacity 0.25s ease;
+  }
+
+  .compliment.fade {
+    opacity: 0;
+  }
+
+  .hint {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+    font-weight: 300;
+  }
+
+  .sparkle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 999;
+    border-radius: 50%;
+    animation: sparkle-anim 0.7s ease-out forwards;
+  }
+
+  @keyframes sparkle-anim {
+    0%   { transform: scale(0) translate(0,0); opacity: 1; }
+    100% { transform: scale(1) translate(var(--tx), var(--ty)); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<div class="box" id="box" onclick="showCompliment(event)">
+  <span class="icon" id="icon">✨</span>
+  <p class="compliment" id="compliment">Click for a compliment</p>
+  <span class="hint">tap the box</span>
+</div>
+
+<script>
+  const compliments = [
+    "You make ordinary moments feel extraordinary.",
+    "Your kindness has a ripple effect you'll never fully see.",
+    "The way you think is genuinely one of a kind.",
+    "You radiate warmth without even trying.",
+    "You are so much braver than you realize.",
+    "Your laugh is honestly contagious.",
+    "You have excellent taste — clearly.",
+    "Someone out there thinks of you and smiles.",
+    "You bring a calm energy that the world really needs.",
+    "You're doing better than you think.",
+    "Honestly? You're kind of a delight.",
+    "You notice things others miss. That's rare.",
+    "You make people feel seen, and that matters enormously.",
+    "Your curiosity is one of your greatest gifts.",
+    "The world is genuinely better because you're in it.",
+    "You have a way of making hard things feel lighter.",
+    "You are more than enough, exactly as you are.",
+    "Your perspective is valuable — please keep sharing it.",
+  ];
+
+  const icons = ["✨", "🌟", "💛", "🌸", "🦋", "🌙", "💫", "🎀", "🍀", "🌈"];
+
+  let last = -1;
+
+  function showCompliment(e) {
+    const box = document.getElementById('box');
+    const el = document.getElementById('compliment');
+    const iconEl = document.getElementById('icon');
+
+    // Sparkles
+    spawnSparkles(e.clientX, e.clientY);
+
+    // Pop animation
+    box.classList.remove('pop');
+    void box.offsetWidth;
+    box.classList.add('pop');
+
+    // Fade text
+    el.classList.add('fade');
+    setTimeout(() => {
+      let idx;
+      do { idx = Math.floor(Math.random() * compliments.length); } while (idx === last);
+      last = idx;
+      el.textContent = compliments[idx];
+      iconEl.textContent = icons[Math.floor(Math.random() * icons.length)];
+      el.classList.remove('fade');
+    }, 200);
+  }
+
+  function spawnSparkles(cx, cy) {
+    const colors = ['#ffd93d','#ff6b6b','#6bcbff','#ffffff','#b9f5d8'];
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      const size = 6 + Math.random() * 8;
+      const angle = Math.random() * 360;
+      const dist = 40 + Math.random() * 60;
+      const tx = Math.cos(angle * Math.PI / 180) * dist + 'px';
+      const ty = Math.sin(angle * Math.PI / 180) * dist + 'px';
+      s.style.cssText = `
+        left: ${cx - size/2}px; top: ${cy - size/2}px;
+        width: ${size}px; height: ${size}px;
+        background: ${colors[Math.floor(Math.random()*colors.length)]};
+        --tx: ${tx}; --ty: ${ty};
+        animation-delay: ${Math.random()*0.1}s;
+      `;
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 800);
+    }
+  }
+
+  document.getElementById('box').addEventListener('animationend', (e) => {
+    if (e.animationName === 'pop') e.target.classList.remove('pop');
+  });
+</script>
+</body>
+</html>
